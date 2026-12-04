@@ -51,6 +51,20 @@ jobs:
         with:
           package_file: .texlive-packages.txt
           texlive_version: 2026
+      - if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'biber.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'biber'
+          Invoke-WebRequest -UserAgent 'curl/8' 'https://sourceforge.net/projects/biblatex-biber/files/biblatex-biber/2.22/binaries/Windows/biber-MSWIN64.zip/download' -OutFile $archive
+          $expected = 'b3be34ac97b34aae93a4bd46788a71c80e9dc803c2601cfe211d423b417f40f9'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Biber archive checksum mismatch'
+          }
+          Expand-Archive $archive -DestinationPath $destination -Force
+          & (Join-Path $destination 'biber.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'Biber failed to run' }
+          Add-Content -Path $env:GITHUB_PATH -Value $destination
       - run: l3build ctan --show-log-on-error --halt-on-error
         if: matrix.os != 'windows-2025'
       - run: l3build doc --halt-on-error
