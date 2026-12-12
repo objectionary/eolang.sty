@@ -28,7 +28,7 @@ jobs:
           sudo apt-get update --yes
           sudo apt-get install --yes ghostscript
         if: matrix.os == 'ubuntu-24.04'
-      - run: brew install ghostscript
+      - run: brew install ghostscript biber
         if: matrix.os == 'macos-15'
       - if: matrix.os == 'windows-2025'
         shell: pwsh
@@ -65,6 +65,10 @@ jobs:
           & (Join-Path $destination 'biber.exe') --version
           if ($LASTEXITCODE -ne 0) { throw 'Biber failed to run' }
           Add-Content -Path $env:GITHUB_PATH -Value $destination
+      - if: matrix.os == 'macos-15'
+        run: |
+          "$(brew --prefix biber)/bin/biber" --version
+          echo "$(brew --prefix biber)/bin" >> "$GITHUB_PATH"
       - run: l3build ctan --show-log-on-error --halt-on-error
         if: matrix.os != 'windows-2025'
       - run: l3build doc --halt-on-error
